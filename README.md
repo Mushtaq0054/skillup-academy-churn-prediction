@@ -1,0 +1,76 @@
+# SkillUp Academy Churn Prediction & Monitoring Dashboard
+
+End-to-end Machine Learning system to identify at-risk students at **SkillUp Academy** before they churn (~20% baseline churn rate), enabling early intervention by support staff.
+
+> **Privacy Note:** All data in this repository is 100% synthetic and generated programmatically. No real student or personal data is used.
+
+---
+
+## Project Structure
+
+```text
+skillup-academy-churn-prediction/
+├── data/
+│   ├── raw/
+│   │   └── student_churn_raw.csv      # 5,000 synthetic student records (with realistic missing values)
+│   └── processed/
+│       ├── train.csv                  # 80% stratified training split (4,000 rows, cleaned & imputed)
+│       └── test.csv                   # 20% stratified test split (1,000 rows, cleaned & imputed)
+├── src/
+│   ├── __init__.py
+│   ├── generate_data.py               # Reproducible synthetic dataset generator (seed=42)
+│   └── data_pipeline.py               # Data loading, cleaning, leakage-free imputation & splitting
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## Task 1: Synthetic Data Generation & Reproducible Pipeline
+
+### 1. Setup Environment
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Generate Synthetic Student Dataset
+Generates **5,000 rows** with a fixed random seed (`42`), realistic behavioral distributions, ~20% churn rate, and simulated missing values:
+```bash
+python src/generate_data.py
+```
+Optional arguments:
+- `--rows`: Number of rows to generate (default: `5000`)
+- `--seed`: Random seed for reproducibility (default: `42`)
+- `--output`: Output CSV path (default: `data/raw/student_churn_raw.csv`)
+
+### 3. Run the Data Pipeline
+Loads the raw dataset, deduplicates and validates bounds, performs an **80/20 stratified train/test split**, and imputes missing values using **training-set statistics only** (median for numeric, mode for categorical) to prevent train-test data leakage:
+```bash
+python src/data_pipeline.py
+```
+Optional arguments:
+- `--input`: Raw CSV path (default: `data/raw/student_churn_raw.csv`)
+- `--output-dir`: Directory for processed splits (default: `data/processed`)
+- `--test-size`: Test split ratio (default: `0.20`)
+- `--seed`: Random seed for splitting (default: `42`)
+
+---
+
+## Feature Dictionary
+
+| Feature | Type | Description |
+|---|---|---|
+| `student_id` | String | Unique synthetic identifier (`STU_0001` – `STU_5000`) |
+| `enrollment_date` | Date (`YYYY-MM-DD`) | Date the student enrolled in the course |
+| `course_type` | Categorical | Enrolled track (`Data Science`, `Web Development`, `Cloud & DevOps`, `UI/UX Design`, `Digital Marketing`) |
+| `subscription_plan` | Categorical | Billing cycle (`Monthly`, `Quarterly`, `Annual`) |
+| `age` | Integer | Student age in years (18–55) |
+| `login_frequency` | Float | Average number of platform logins per week (0–14) |
+| `avg_session_duration_mins` | Float | Average study session length in minutes (5–120) |
+| `assignment_completion_rate` | Float | Percentage of assigned coursework completed (0–100%) |
+| `quiz_avg_score` | Float | Average quiz score across completed assessments (0–100) |
+| `days_since_last_login` | Integer | Days elapsed since the student's most recent login (0–60) |
+| `support_ticket_count` | Integer | Number of support tickets opened by the student |
+| `forum_posts_count` | Integer | Number of community/discussion forum posts |
+| `payment_failed_count` | Integer | Number of failed billing/payment attempts (0–3) |
+| `churned` | Binary (`0` / `1`) | **Target variable:** `1` = student dropped out before completion (~20%), `0` = retained (~80%) |
