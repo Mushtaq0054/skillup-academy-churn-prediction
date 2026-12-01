@@ -16,10 +16,17 @@ skillup-academy-churn-prediction/
 │   └── processed/
 │       ├── train.csv                  # 80% stratified training split (4,000 rows, cleaned & imputed)
 │       └── test.csv                   # 20% stratified test split (1,000 rows, cleaned & imputed)
+├── models/
+│   └── baseline_logreg.joblib         # Saved baseline Logistic Regression pipeline
+├── reports/
+│   ├── baseline_evaluation.md         # Task 2 evaluation & data leakage audit report
+│   ├── baseline_metrics.json          # Structured test-set metrics for baseline models
+│   └── figures/                       # Confusion matrix & metrics comparison charts
 ├── src/
 │   ├── __init__.py
 │   ├── generate_data.py               # Reproducible synthetic dataset generator (seed=42)
-│   └── data_pipeline.py               # Data loading, cleaning, leakage-free imputation & splitting
+│   ├── data_pipeline.py               # Data loading, cleaning, leakage-free imputation & splitting
+│   └── train_baseline.py              # Baseline Logistic Regression training, evaluation & leakage audit
 ├── requirements.txt
 └── README.md
 ```
@@ -74,3 +81,33 @@ Optional arguments:
 | `forum_posts_count` | Integer | Number of community/discussion forum posts |
 | `payment_failed_count` | Integer | Number of failed billing/payment attempts (0–3) |
 | `churned` | Binary (`0` / `1`) | **Target variable:** `1` = student dropped out before completion (~20%), `0` = retained (~80%) |
+
+
+---
+
+## Task 2: Baseline Model & Honest Evaluation
+
+### Run Baseline Training & Evaluation
+```bash
+python src/train_baseline.py
+```
+This trains a baseline **Logistic Regression** pipeline (`StandardScaler` + `OneHotEncoder` inside a `ColumnTransformer`) on `data/processed/train.csv`, compares it against a majority-class `DummyClassifier` (predicting all non-churned), and saves artifacts to `models/` and `reports/`.
+
+### Test Set Results (1,000 Students, 20.0% Churned)
+| Metric | Simple Baseline (All Non-Churned) | Baseline Logistic Regression |
+|---|---:|---:|
+| **Accuracy** | 0.8000 | 0.8370 |
+| **Precision (Churned = 1)** | 0.0000 | 0.6667 |
+| **Recall (Churned = 1)** | 0.0000 | 0.3700 |
+| **F1-Score (Churned = 1)** | 0.0000 | 0.4759 |
+| **ROC-AUC** | 0.5000 | 0.8356 |
+| **PR-AUC** | 0.2000 | 0.6187 |
+
+- **Why Accuracy Misleads:** Predicting all `0`s gives 80% accuracy while catching **0%** of churning students (`Recall = 0.00`).
+- **Baseline Insight:** Logistic Regression achieves `ROC-AUC = 0.8356` and `Precision = 0.6667`, but at the default `0.50` threshold it only catches `74 / 200` churned students (`Recall = 0.3700`). Addressing class imbalance and tuning the decision threshold is the focus of Task 3.
+
+### Data Leakage Audit Summary
+1. **Split before imputation:** `src/data_pipeline.py` splits train/test first and computes median/mode exclusively on `train.csv`.
+2. **Pipeline encapsulation:** `StandardScaler` and `OneHotEncoder` are fit inside `sklearn.pipeline.Pipeline` strictly on `X_train`.
+3. **Identifier exclusion:** `student_id` and raw `enrollment_date` are excluded from model features.
+4. **Full report:** See [`reports/baseline_evaluation.md`](reports/baseline_evaluation.md).

@@ -1,0 +1,38 @@
+{
+  "dummy_baseline": {
+    "accuracy": 0.8,
+    "precision_churn": 0.0,
+    "recall_churn": 0.0,
+    "f1_churn": 0.0,
+    "roc_auc": 0.5,
+    "pr_auc": 0.2,
+    "confusion_matrix": [
+      [
+        800,
+        0
+      ],
+      [
+        200,
+        0
+      ]
+    ]
+  },
+  "logistic_regression_baseline": {
+    "accuracy": 0.837,
+    "precision_churn": 0.6667,
+    "recall_churn": 0.37,
+    "f1_churn": 0.4759,
+    "roc_auc": 0.8356,
+    "pr_auc": 0.6187,
+    "confusion_matrix": [
+      [
+        763,
+        37
+      ],
+      [
+        126,
+        74
+      ]
+    ]
+  }
+}
