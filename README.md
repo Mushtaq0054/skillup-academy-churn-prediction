@@ -25,6 +25,15 @@ skillup-academy-churn-prediction/
 │   ├── imbalance_evaluation.md        # Task 3: imbalance handling & threshold trade-off report
 │   ├── imbalance_metrics.json         # Task 3: structured metrics (strategies, sweep, final)
 │   └── figures/                       # Confusion matrix & metrics comparison charts
+├── api/                               # Task 4: FastAPI churn prediction service
+│   ├── main.py                        # FastAPI app (model loaded once at startup)
+│   ├── schemas.py                     # Pydantic input/output models with validation
+│   ├── model_loader.py                # Model bundle resolution + startup loading
+│   ├── test_api.py                    # Pytest suite (14 tests)
+│   ├── Dockerfile                     # Hugging Face Spaces image (port 7860)
+│   ├── requirements.txt               # API dependencies
+│   ├── README.md                      # API docs + HF Space config
+│   └── DEPLOYMENT.md                  # Step-by-step HF Spaces deployment guide
 ├── src/
 │   ├── __init__.py
 │   ├── generate_data.py               # Reproducible synthetic dataset generator (seed=42)
@@ -143,3 +152,37 @@ This trains and compares **three strategies** on the same leakage-free preproces
 - **Methodology:** threshold tuned on train OOF probabilities only (stratified 5-fold); the test set was used exactly once for the final honest evaluation. SMOTE runs inside a resampling pipeline so it is applied only to training folds during cross-validation.
 - **Honest note:** accuracy drops (0.7620 → 0.7270) by design — the business goal is catching at-risk students, not majority-class accuracy. For Logistic Regression, class weights and SMOTE mainly shift the operating point (ROC-AUC is nearly identical across strategies); the threshold is what pins down the final precision/recall balance.
 - **Artifacts:** `models/churn_logreg_tuned.joblib` (pipeline + threshold), `reports/imbalance_evaluation.md` (full trade-off documentation), `reports/imbalance_metrics.json`, and three figures (`imbalance_strategy_comparison.png`, `threshold_tuning_curves.png`, `threshold_confusion_matrices.png`).
+---
+
+## Task 4: FastAPI Churn Prediction Service
+
+### Run the Service Locally
+```bash
+cd api
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
+Interactive docs at `http://127.0.0.1:8000/docs`.
+
+### Run the API Tests
+```bash
+cd api
+pytest test_api.py -v
+```
+14 tests cover: health/model status, single + batch predictions, risk ordering, **unseen categories** (graceful via `OneHotEncoder(handle_unknown="ignore")`), validation errors (422: out-of-range values, missing fields, empty/oversized batches), and the docs page.
+
+### Endpoints
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Service health + model status (strategy, threshold 0.44, artifact name) |
+| POST | `/predict` | Churn risk score + at-risk prediction for one student |
+| POST | `/predict/batch` | Predictions for 1–100 students (for the Task 5 dashboard) |
+| GET | `/docs` | Auto-generated interactive API documentation |
+
+### Design Decisions (Supervisor's Checklist)
+- **Model loaded exactly once at startup** (FastAPI `lifespan`) — never per request, and the pipeline's embedded preprocessing (`StandardScaler` + `OneHotEncoder`) is used as trained; nothing is ever refit inside the service.
+- **Tuned threshold 0.44 travels with the model** inside `churn_logreg_tuned.joblib`; the serving logic reads it from the bundle, so predictions are always consistent with the Task 3 evaluation.
+- **Error handling:** structured 422 (per-field validation errors), 503 when the model is unavailable (with cause), structured 500 catch-all, and a `degraded` health state — clients always get clean JSON, never raw tracebacks.
+- **Deployment:** Hugging Face Spaces (Docker SDK, port 7860). Full step-by-step guide in [`api/DEPLOYMENT.md`](api/DEPLOYMENT.md); API reference in [`api/README.md`](api/README.md).
+
+> **Public URL:** _(add your deployed Space URL here after deployment)_
