@@ -17,16 +17,20 @@ skillup-academy-churn-prediction/
 │       ├── train.csv                  # 80% stratified training split (4,000 rows, cleaned & imputed)
 │       └── test.csv                   # 20% stratified test split (1,000 rows, cleaned & imputed)
 ├── models/
-│   └── baseline_logreg.joblib         # Saved baseline Logistic Regression pipeline
+│   ├── baseline_logreg.joblib         # Saved baseline Logistic Regression pipeline
+│   └── churn_logreg_tuned.joblib      # Task 3: tuned model + chosen decision threshold
 ├── reports/
 │   ├── baseline_evaluation.md         # Task 2 evaluation & data leakage audit report
 │   ├── baseline_metrics.json          # Structured test-set metrics for baseline models
+│   ├── imbalance_evaluation.md        # Task 3: imbalance handling & threshold trade-off report
+│   ├── imbalance_metrics.json         # Task 3: structured metrics (strategies, sweep, final)
 │   └── figures/                       # Confusion matrix & metrics comparison charts
 ├── src/
 │   ├── __init__.py
 │   ├── generate_data.py               # Reproducible synthetic dataset generator (seed=42)
 │   ├── data_pipeline.py               # Data loading, cleaning, leakage-free imputation & splitting
-│   └── train_baseline.py              # Baseline Logistic Regression training, evaluation & leakage audit
+│   ├── train_baseline.py              # Baseline Logistic Regression training, evaluation & leakage audit
+│   └── handle_imbalance.py            # Task 3: class weights vs SMOTE + threshold tuning
 ├── requirements.txt
 └── README.md
 ```
@@ -111,3 +115,31 @@ This trains a baseline **Logistic Regression** pipeline (`StandardScaler` + `One
 2. **Pipeline encapsulation:** `StandardScaler` and `OneHotEncoder` are fit inside `sklearn.pipeline.Pipeline` strictly on `X_train`.
 3. **Identifier exclusion:** `student_id` and raw `enrollment_date` are excluded from model features.
 4. **Full report:** See [`reports/baseline_evaluation.md`](reports/baseline_evaluation.md).
+---
+
+## Task 3: Class Imbalance Handling & Decision Threshold Tuning
+
+### Run Imbalance Handling & Threshold Tuning
+```bash
+pip install imbalanced-learn
+python src/handle_imbalance.py
+```
+This trains and compares **three strategies** on the same leakage-free preprocessing — baseline (no handling), `class_weight="balanced"`, and `SMOTE` (inside an `imblearn.Pipeline`, applied only to training folds during cross-validation) — then tunes the decision threshold on **out-of-fold (OOF) cross-validated training probabilities** (stratified 5-fold, grid `0.05`–`0.95`), selecting the F2-optimal threshold subject to a **precision floor of 0.40**. The test set is never used for threshold selection.
+
+### Strategy Comparison (Test Set, Default 0.50 Threshold)
+
+| Metric | Baseline (No Handling) | Class Weights | SMOTE |
+|---|---:|---:|---:|
+| **Accuracy** | 0.8370 | 0.7620 | 0.7530 |
+| **Precision (Churned = 1)** | 0.6667 | 0.4424 | 0.4299 |
+| **Recall (Churned = 1)** | 0.3700 | 0.7300 | 0.7200 |
+| **F1-Score (Churned = 1)** | 0.4759 | 0.5509 | 0.5383 |
+| **ROC-AUC** | 0.8356 | 0.8377 | 0.8391 |
+| **PR-AUC** | 0.6187 | 0.6202 | 0.6177 |
+
+### Chosen Threshold & Rationale
+- **Selected strategy: `class_weight="balanced"`** with **tuned threshold `0.44`** (F2-optimal on out-of-fold train probabilities, subject to precision >= 0.40).
+- **Final test-set results:** Recall **0.7850** (catches 157/200 churners vs. 74/200 in Task 2), Precision **0.4057**, F1 **0.5349**, F2 **0.6613** — roughly 2.5 outreach contacts per true at-risk student, a workable support-staff workload.
+- **Methodology:** threshold tuned on train OOF probabilities only (stratified 5-fold); the test set was used exactly once for the final honest evaluation. SMOTE runs inside a resampling pipeline so it is applied only to training folds during cross-validation.
+- **Honest note:** accuracy drops (0.7620 → 0.7270) by design — the business goal is catching at-risk students, not majority-class accuracy. For Logistic Regression, class weights and SMOTE mainly shift the operating point (ROC-AUC is nearly identical across strategies); the threshold is what pins down the final precision/recall balance.
+- **Artifacts:** `models/churn_logreg_tuned.joblib` (pipeline + threshold), `reports/imbalance_evaluation.md` (full trade-off documentation), `reports/imbalance_metrics.json`, and three figures (`imbalance_strategy_comparison.png`, `threshold_tuning_curves.png`, `threshold_confusion_matrices.png`).
