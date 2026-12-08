@@ -23,7 +23,7 @@ git push
    - Root directory: `api`
    - Instance type: **Free**
    - Build: `pip install -r requirements.txt`
-   - Start: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+   - Start: `python -m uvicorn main:app --host 0.0.0.0 --port $PORT`
    - Python pinned to 3.11.9
 
 Wait for the build to finish (a few minutes). The service gets a public URL like:
@@ -43,9 +43,11 @@ Dashboard → **New +** → **Web Service** → connect the repo, then set:
 | Environment | Python 3 |
 | Instance Type | Free |
 | Build Command | `pip install -r requirements.txt` |
-| Start Command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Start Command | `python -m uvicorn main:app --host 0.0.0.0 --port $PORT` |
 
 **The start command must use `$PORT`** (Render assigns a random port at startup) — not 7860 or 8000.
+`python -m uvicorn` (instead of bare `uvicorn`) is intentional: it runs the module through the same
+interpreter pip installed into, avoiding PATH problems with console scripts.
 
 ### 3. How the model is found (no config needed)
 
@@ -99,7 +101,9 @@ open https://skillup-churn-api.onrender.com/docs
 
 | Symptom | Fix |
 |---|---|
+| `bash: uvicorn: command not found` | The build step never installed the requirements. In the service **Settings**, confirm: Runtime = **Python 3** (not Docker), Root Directory = `api`, Build Command = `pip install -r requirements.txt`. Then **Manual Deploy → Deploy latest commit**. The start command in this guide also uses `python -m uvicorn` to avoid PATH issues |
 | Build fails at pip install | `requirements.txt` must be inside `api/`; Root Directory must be `api` |
 | App starts then crashes: "port already in use" | Start command must bind `$PORT`, not a hardcoded number |
 | `/health` returns `degraded` | Model file missing from repo — confirm `models/churn_logreg_tuned.joblib` is committed |
+| Model load error in `/health` | scikit-learn major version differs from the training version (1.9.x) — requirements.txt pins `scikit-learn>=1.9,<2.0` for exactly this reason |
 | First request times out | Free-tier cold start — retry after 60s |
