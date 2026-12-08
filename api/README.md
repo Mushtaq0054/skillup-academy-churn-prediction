@@ -84,6 +84,6 @@ pytest test_api.py -v
 
 The suite covers valid predictions, risk ordering, unseen categories, validation errors (422), batch limits, and the health endpoint.
 
-## Deploy (Hugging Face Spaces)
+## Deploy (Render — Primary)
 
-See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the step-by-step guide. The `Dockerfile` here builds the Space image (port 7860).
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the step-by-step guide. The repo root contains a `render.yaml` Blueprint (free plan, root directory `api`, start command binds Render's `$PORT`), so Render auto-configures the service — just connect the repository and apply. Hugging Face Spaces (Docker, port 7860) remains a documented alternative in the same guide.

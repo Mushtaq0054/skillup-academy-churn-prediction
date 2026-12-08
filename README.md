@@ -183,6 +183,6 @@ pytest test_api.py -v
 - **Model loaded exactly once at startup** (FastAPI `lifespan`) — never per request, and the pipeline's embedded preprocessing (`StandardScaler` + `OneHotEncoder`) is used as trained; nothing is ever refit inside the service.
 - **Tuned threshold 0.44 travels with the model** inside `churn_logreg_tuned.joblib`; the serving logic reads it from the bundle, so predictions are always consistent with the Task 3 evaluation.
 - **Error handling:** structured 422 (per-field validation errors), 503 when the model is unavailable (with cause), structured 500 catch-all, and a `degraded` health state — clients always get clean JSON, never raw tracebacks.
-- **Deployment:** Hugging Face Spaces (Docker SDK, port 7860). Full step-by-step guide in [`api/DEPLOYMENT.md`](api/DEPLOYMENT.md); API reference in [`api/README.md`](api/README.md).
+- **Deployment:** Render free tier (Blueprint in [`render.yaml`](render.yaml) — root directory `api`, Python 3.11, start command binds Render's `$PORT`). Full step-by-step guide in [`api/DEPLOYMENT.md`](api/DEPLOYMENT.md) (Hugging Face Spaces Docker is a documented alternative); API reference in [`api/README.md`](api/README.md).
 
-> **Public URL:** _(add your deployed Space URL here after deployment)_
+> **Public URL:** _(add the deployed service URL here after deployment)_
