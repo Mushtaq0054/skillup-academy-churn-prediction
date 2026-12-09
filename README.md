@@ -33,13 +33,21 @@ skillup-academy-churn-prediction/
 │   ├── Dockerfile                     # Hugging Face Spaces image (port 7860)
 │   ├── requirements.txt               # API dependencies
 │   ├── README.md                      # API docs + HF Space config
-│   └── DEPLOYMENT.md                  # Step-by-step HF Spaces deployment guide
+│   └── DEPLOYMENT.md                  # Deployment guide (Render primary, HF Spaces alternative)
+├── dashboard/                         # Task 5: Streamlit monitoring dashboard
+│   ├── app.py                         # Streamlit app (Risk Checker / Performance / Model Card)
+│   ├── common.py                      # API client + repo artifact loaders
+│   ├── requirements.txt               # Dashboard dependencies
+│   └── README.md                      # Dashboard docs + Streamlit Cloud deploy guide
 ├── src/
 │   ├── __init__.py
 │   ├── generate_data.py               # Reproducible synthetic dataset generator (seed=42)
 │   ├── data_pipeline.py               # Data loading, cleaning, leakage-free imputation & splitting
 │   ├── train_baseline.py              # Baseline Logistic Regression training, evaluation & leakage audit
 │   └── handle_imbalance.py            # Task 3: class weights vs SMOTE + threshold tuning
+├── MODEL_CARD.md                      # Model card: purpose, metrics, limitations, ethics
+├── ARCHITECTURE_DECISIONS.md          # Architecture decision log (ADL-01..11)
+├── render.yaml                        # Render Blueprint for the API (free tier)
 ├── requirements.txt
 └── README.md
 ```
@@ -186,3 +194,42 @@ pytest test_api.py -v
 - **Deployment:** Render free tier (Blueprint in [`render.yaml`](render.yaml) — root directory `api`, Python 3.11, start command binds Render's `$PORT`). Full step-by-step guide in [`api/DEPLOYMENT.md`](api/DEPLOYMENT.md) (Hugging Face Spaces Docker is a documented alternative); API reference in [`api/README.md`](api/README.md).
 
 > **Public URL:** _(add the deployed service URL here after deployment)_
+---
+
+## Task 5: Streamlit Dashboard & Model Card
+
+### Run the Dashboard Locally
+```bash
+pip install -r dashboard/requirements.txt
+streamlit run dashboard/app.py
+```
+
+### Dashboard Tabs
+| Tab | Contents |
+|---|---|
+| 🎯 **Risk Checker** | All 11 student features in the sidebar → live churn risk score from the deployed API, at-risk verdict at threshold 0.44, visual gauge, and feature comparison vs. dataset medians |
+| 📊 **Model Performance** | Test-set metrics (Recall 0.785, Precision 0.406, F1 0.535), default-0.50-vs-tuned-0.44 comparison, Task 3 strategy table, and the threshold tuning chart — read straight from `reports/` |
+| 🗂️ **Model Card** | The full `MODEL_CARD.md` rendered in-app |
+
+### Design
+- **Predictions come from the live FastAPI service** (Task 4) — the dashboard never loads the model itself, so UI and API can never disagree; the API URL is editable in the sidebar with live health status.
+- **Metrics come from committed reports** — the dashboard never recomputes evaluation or re-scores test data.
+- **Deployment:** Streamlit Community Cloud (free, deploys from GitHub: repo → `main` branch → `dashboard/app.py`). Guide in [`dashboard/README.md`](dashboard/README.md).
+
+> **Public URL:** _(add the deployed dashboard URL here after deployment)_
+
+### Model Card & Architecture Decision Log
+- [`MODEL_CARD.md`](MODEL_CARD.md) — purpose, intended use, training data, full metrics, limitations (synthetic data, temporal snapshot, recall-first trade-off, calibration caveat), and ethical considerations (human-in-the-loop, fairness, privacy, misuse prevention).
+- [`ARCHITECTURE_DECISIONS.md`](ARCHITECTURE_DECISIONS.md) — the project deliverable "architecture decision log": 11 decisions (ADL-01..11) covering data generation, leakage prevention, model selection, threshold tuning, serving, and deployment, each with context → decision → rationale → consequences.
+
+---
+
+## Project Deliverables Map
+
+| Deliverable (from the project brief) | Where |
+|---|---|
+| GitHub repository with data pipeline, model training, and evaluation scripts | `src/` (Tasks 1–3), `reports/` |
+| FastAPI service deployed on a free host | `api/` + `render.yaml` → Render free tier |
+| Streamlit dashboard deployed on a free host | `dashboard/` → Streamlit Community Cloud |
+| Model card and handover documentation | `MODEL_CARD.md` (handover section included) |
+| Architecture decision log | `ARCHITECTURE_DECISIONS.md` |
